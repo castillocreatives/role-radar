@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Role Radar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;padding:0}
+img{max-width:100%}
+[hidden]:not([hidden=until-found i]){display:none!important}
+/* Layout: a single working column — track switch, scan summary, filters, then ranked cards; settings at the foot. Black & white with a lipstick-red accent. */
+:root{
+  color-scheme:light;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#fbfbfa; --surface:#ffffff; --ink:#151314; --muted:#6b6566; --line:#e6e1e1; --soft:#f3efef;
+  --red:#c8102e; --red-soft:#fbe9ec; --good:#1f7a4d; --good-soft:#e5f3eb; --warn:#9a6200; --warn-soft:#fbf0dc; --low:#7a7274; --low-soft:#efeced;
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --body:"Figtree",ui-sans-serif,system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121011; --surface:#1b1819; --ink:#f2eeee; --muted:#a69d9f; --line:#2f2a2b; --soft:#231f20;
+  --red:#ff4d63; --red-soft:#3a1b21; --good:#5ccf93; --good-soft:#16291f; --warn:#e6b04f; --warn-soft:#2e2412; --low:#a69d9f; --low-soft:#262223; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121011; --surface:#1b1819; --ink:#f2eeee; --muted:#a69d9f; --line:#2f2a2b; --soft:#231f20;
+  --red:#ff4d63; --red-soft:#3a1b21; --good:#5ccf93; --good-soft:#16291f; --warn:#e6b04f; --warn-soft:#2e2412; --low:#a69d9f; --low-soft:#262223; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:980px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:22px}
+header{display:grid;gap:10px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:flex;gap:8px;align-items:center}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--red);display:inline-block}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.summary{color:var(--muted);max-width:68ch;margin:0}
+.stats{display:flex;flex-wrap:wrap;gap:8px}
+.stat{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 12px;font-size:13px;font-variant-numeric:tabular-nums}
+.stat b{font-weight:600}
+.tracks{display:inline-flex;flex-wrap:wrap;gap:0;border:1px solid var(--ink);border-radius:10px;overflow:hidden;width:max-content;max-width:100%}
+.track{font:inherit;font-size:14px;font-weight:600;border:0;background:var(--surface);color:var(--ink);padding:8px 16px;cursor:pointer;display:flex;gap:8px;align-items:center}
+.track+.track{border-left:1px solid var(--ink)}
+.track[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+.track .n{font-family:var(--mono);font-size:11px;font-weight:500;opacity:.75;font-variant-numeric:tabular-nums}
+.track:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.gignote{font-size:13px;background:var(--warn-soft);color:var(--warn);padding:8px 12px;border-radius:8px;max-width:80ch;margin:0}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;border-top:1px solid var(--ink);border-bottom:1px solid var(--line);padding-block:12px}
+.group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.group .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:2px}
+.chip{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:4px 11px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:focus-visible,.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+select,input,textarea{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+.list{display:grid;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px}
+.card.approved{border-color:var(--red)}
+.card.passed{opacity:.6}
+.card.missed{border-style:dashed;border-color:var(--warn)}
+.card.missed .title{color:var(--muted)}
+.score{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:20px;border:2px solid var(--line);font-variant-numeric:tabular-nums}
+.score.hi{border-color:var(--red);color:var(--red)}
+.score small{display:block;font-family:var(--mono);font-size:9px;font-weight:400;color:var(--muted);letter-spacing:.06em;margin-top:-6px;text-align:center}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;align-items:baseline}
+.co{font-family:var(--mono);font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.title{font-family:var(--display);font-weight:500;font-size:19px;line-height:1.2;margin:2px 0 0;text-wrap:balance}
+.status{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--muted);white-space:nowrap}
+.status.approved{background:var(--red-soft);color:var(--red)}
+.status.applied{background:var(--good-soft);color:var(--good)}
+.status.needs-info{background:var(--warn-soft);color:var(--warn)}
+.status.missed{background:var(--warn-soft);color:var(--warn)}
+.flagnote{margin-top:8px;font-size:13px;background:var(--red-soft);color:var(--red);padding:8px 10px;border-radius:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.flagnote span{flex:1 1 220px}
+.flagnote .btn{padding:3px 10px;font-size:12px}
+.deadline{margin-top:8px;font-size:13px;font-weight:600;color:var(--red)}
+.livechk{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:auto}
+.missnote{margin-top:8px;font-size:13px;color:var(--warn);border-left:3px solid var(--warn);padding:2px 0 2px 10px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:12px;padding:1px 8px;border-radius:6px;background:var(--soft);color:var(--ink)}
+.tag.fem{background:var(--red-soft);color:var(--red)}
+.tag.kind{background:var(--ink);color:var(--bg)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px 16px;margin-top:10px;font-size:13px}
+.facts div{min-width:0}
+.facts span{color:var(--muted);font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.05em;display:block}
+.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;margin-top:12px}
+.meter .k{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.meter .k b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.bar{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--ink)}
+.bar i.red{background:var(--red)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px}
+.pill.High{background:var(--good-soft);color:var(--good)}
+.pill.Medium{background:var(--warn-soft);color:var(--warn)}
+.pill.Low{background:var(--low-soft);color:var(--low)}
+details{margin-top:10px}
+summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink)}
+.notes{display:grid;gap:8px;margin-top:8px;font-size:14px;max-width:72ch}
+.notes p{margin:0;white-space:pre-line}
+.notes b{font-family:var(--mono);font-weight:500;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:block}
+.applynote{margin-top:8px;font-size:13px;background:var(--warn-soft);color:var(--warn);padding:6px 10px;border-radius:8px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.btn{font:inherit;font-size:13px;font-weight:600;border-radius:8px;padding:6px 12px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.empty{border:1px dashed var(--line);border-radius:12px;padding:28px;text-align:center;color:var(--muted)}
+section.panel{border-top:1px solid var(--ink);padding-top:16px;display:grid;gap:12px}
+h2{font-family:var(--display);font-weight:500;font-size:22px;margin:0}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.formgrid label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.formgrid .wide{grid-column:1/-1}
+.small{font-size:13px;color:var(--muted);max-width:72ch;margin:0}
+.rubric{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.rubric div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px}
+.rubric b{display:block;font-family:var(--display);font-weight:500;font-size:16px;margin-bottom:2px}
+ul.out{margin:0;padding-left:18px;font-size:13px;color:var(--muted);columns:2 280px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px}
+@media (max-width:520px){.card{grid-template-columns:1fr}.score{width:48px;height:48px;font-size:17px}.tracks{width:100%}.track{flex:1 1 50%;justify-content:center;padding:8px 10px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow"><span class="dot"></span><span id="scanline">Daily scan · loading…</span></div>
+    <h1>Role Radar</h1>
+    <p class="summary" id="summary">Ranked roles from the daily scan. Approve a role and the next run tailors your resume and cover letter, then submits through your browser.</p>
+    <div class="tracks" role="tablist" aria-label="Kind of work">
+      <button class="track" role="tab" id="t-jobs" data-track="jobs" aria-selected="true">Full-time roles <span class="n" id="n-jobs"></span></button>
+      <button class="track" role="tab" id="t-gigs" data-track="gigs" aria-selected="false">Fractional &amp; gigs <span class="n" id="n-gigs"></span></button>
+    </div>
+    <p class="gignote" id="gignote" hidden>Side work alongside your current job. Check your employment agreement and your employer's outside-work policy before taking any of these on, and keep clear of your employer's competitors and clients. Approve one and the next daily run drafts your pitch.</p>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <div class="controls">
+    <div class="group" role="group" aria-label="Status filter">
+      <span class="lbl">Show</span>
+      <button class="chip" data-status="open" aria-pressed="true">Open</button>
+      <button class="chip" data-status="approved" aria-pressed="false">Approved</button>
+      <button class="chip" data-status="applied" aria-pressed="false">Applied</button>
+      <button class="chip" data-status="missed" aria-pressed="false" title="Postings that came down before you applied">Missed</button>
+      <button class="chip" data-status="passed" aria-pressed="false">Passed</button>
+      <button class="chip" data-status="all" aria-pressed="false">All</button>
+    </div>
+    <div class="group" role="group" aria-label="Appeal filters">
+      <span class="lbl">Only</span>
+      <button class="chip" data-flag="fem" aria-pressed="false">Female-led</button>
+      <button class="chip" data-flag="style" aria-pressed="false">Beauty / fashion</button>
+      <button class="chip" data-flag="remote" aria-pressed="false">Remote</button>
+    </div>
+    <div class="group">
+      <label class="lbl" for="sort">Sort</label>
+      <select id="sort">
+        <option value="priority">Priority</option>
+        <option value="match">Match</option>
+        <option value="appeal">Appeal</option>
+        <option value="likelihood">Likelihood of response</option>
+        <option value="scanDate">Newest found</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="list" id="list"><div class="empty">Loading roles from the scan…</div></div>
+
+  <section class="panel">
+    <h2>How roles are scored</h2>
+    <div class="rubric">
+      <div><b>Appeal · /10</b>Female-led (CEO or hiring leader), mission-driven, beauty / fashion / lifestyle / wellness, consumer or media brand.</div>
+      <div><b>Match · /100</b>Overlap between the posting's must-haves and your real experience. Hard requirements you don't meet pull it down sharply.</div>
+      <div><b>Response</b>High / Medium / Low odds of hearing back: posting age, competition, how tightly they gate on industry or credentials, and warm-intro paths.</div>
+      <div><b>Logistics · /100</b>Full-time: top of the pay band vs. your target pay, and office days vs. your preferred number of in-office days. Gigs: rate vs. your side-work minimum, and hours vs. what you can spare.</div>
+    </div>
+    <p class="small">Priority = 35% match + 35% appeal + 20% response odds + 10% logistics. Appeal and match carry equal weight.</p>
+    <p class="small"><b>Missed</b> means the posting came down before you applied. Unlike <em>Passed</em>, the daily scan treats these as roles you wanted: it looks for more like them, flags look-alikes to move on fast, and reopens one if it's reposted.</p>
+    <p class="small"><b>Fractional &amp; gigs</b> covers fractional and part-time contracts, advisor networks, paid expert calls, adjunct teaching, courses and paid AI-expert work. Standing sign-ups (an expert network, a course platform) appear once; dated postings get the same live checks as full-time roles.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Side-work preferences</h2>
+    <p class="small">The daily scan uses these to pick and score fractional work and gigs. Change them any time.</p>
+    <form id="gigprefs" class="formgrid">
+      <label>Lowest hourly rate worth your time<input id="g-minRate" placeholder="e.g. $150/hr"></label>
+      <label>Hours you can spare each week<input id="g-maxHours" placeholder="e.g. up to 10"></label>
+      <label>When you can work<input id="g-when" placeholder="e.g. weekday evenings, async"></label>
+      <label>Kinds of work you want<input id="g-kinds" placeholder="e.g. fractional, advisory, expert calls, teaching"></label>
+      <label class="wide">Anything else the scan should know<textarea id="g-notes" rows="2" placeholder="e.g. Teaching is fine below my rate if it helps my degree"></textarea></label>
+      <div class="wide"><button class="btn primary" type="submit" id="saveGig">Save preferences</button> <span class="small" id="gigState"></span></div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Application answers</h2>
+    <p class="small">The daily run uses these to fill applications you approve. If a form asks something not covered here, the run stops, marks the role <em>Needs info</em> and doesn't submit. Never put ID numbers or passwords here.</p>
+    <form id="profile" class="formgrid">
+      <label>Authorized to work in the US?<select id="f-workAuth"><option value="">Choose…</option><option>Yes</option><option>No</option></select></label>
+      <label>Need visa sponsorship?<select id="f-sponsorship"><option value="">Choose…</option><option>No</option><option>Yes</option></select></label>
+      <label>Salary expectation (for forms that require it)<input id="f-salary" placeholder="e.g. $XXXK+ base, open on total comp"></label>
+      <label>Notice period / earliest start<input id="f-notice" placeholder="e.g. 4 weeks"></label>
+      <label>Open to relocating?<select id="f-relocate"><option value="">Choose…</option><option>No — NYC area or remote only</option><option>Yes, for the right role</option></select></label>
+      <label>LinkedIn URL<input id="f-linkedin" placeholder="https://www.linkedin.com/in/…"></label>
+      <label>Voluntary EEO questions<select id="f-eeo"><option value="decline">Select "decline to self-identify"</option><option value="ask">Stop and let me answer them</option></select></label>
+      <label>"How did you hear about us?"<input id="f-source" placeholder="e.g. Company careers page"></label>
+      <label class="wide">Anything else the run should know<textarea id="f-notes" rows="2" placeholder="e.g. Always ask me before applying to banks"></textarea></label>
+      <div class="wide"><button class="btn primary" type="submit" id="saveProfile">Save answers</button> <span class="small" id="profileState"></span></div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Screened out this scan</h2>
+    <ul class="out" id="screened"><li>Loading…</li></ul>
+  </section>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+  const RESP={High:85,Medium:55,Low:30};
+  const STYLE=/beauty|fashion|luxury|wellness|lifestyle/i;
+  let roles=[], meta=null, db=null, canWrite=true;
+  const state={track:"jobs",status:"open",flags:new Set(),sort:"priority"};
+  try{const s=JSON.parse(localStorage.getItem("rr-view")||"null");if(s){state.track=s.track==="gigs"?"gigs":"jobs";state.status=s.status||"open";state.sort=s.sort||"priority";(s.flags||[]).forEach(f=>state.flags.add(f));}}catch(e){}
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const pri=r=>Math.round(.35*(r.match||0)+3.5*(r.appeal||0)+.2*(RESP[r.likelihood]||30)+.1*(r.logistics||0));
+  const isGig=r=>r.track==="fractional";
+  const inTrack=r=>state.track==="gigs"?isGig(r):!isGig(r);
+  function saveView(){try{localStorage.setItem("rr-view",JSON.stringify({track:state.track,status:state.status,sort:state.sort,flags:[...state.flags]}))}catch(e){}}
+  function toast(msg){const t=$("toast");t.textContent=msg;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,2400)}
+
+  function visible(){
+    return roles.filter(r=>{
+      if(!inTrack(r))return false;
+      const st=r.status||"new";
+      if(state.status==="open"&&!(st==="new"||st==="needs-info"))return false;
+      if(state.status!=="open"&&state.status!=="all"&&st!==state.status)return false;
+      if(state.flags.has("fem")&&!r.femaleLed)return false;
+      if(state.flags.has("style")&&!STYLE.test((r.sector||"")+" "+(r.tags||[]).join(" ")))return false;
+      if(state.flags.has("remote")&&!/remote/i.test((r.office||"")+" "+(r.location||"")+" "+(r.hours||"")))return false;
+      return true;
+    }).sort((a,b)=>{
+      const k=state.sort;
+      if(k==="likelihood")return (RESP[b.likelihood]||0)-(RESP[a.likelihood]||0)||pri(b)-pri(a);
+      if(k==="scanDate")return String(b.scanDate).localeCompare(String(a.scanDate))||pri(b)-pri(a);
+      if(k==="priority")return pri(b)-pri(a);
+      return (b[k]||0)-(a[k]||0);
+    });
+  }
+  const statusLabel={new:"New",approved:"Approved · queued",applied:"Applied",passed:"Passed","needs-info":"Needs info",missed:"Removed · missed"};
+  const gigStatusLabel={new:"New",approved:"Pursuing · pitch queued",applied:"Applied / signed up",passed:"Passed","needs-info":"Needs info",missed:"Closed · missed"};
+  const DAY=864e5;
+  const daysLive=r=>{const a=Date.parse(r.scanDate),b=Date.parse(r.statusAt);return isFinite(a)&&isFinite(b)&&b>=a?Math.round((b-a)/DAY):null};
+  const daysTo=d=>{const t=Date.parse(d);return isFinite(t)?Math.ceil((t-Date.now())/DAY):null};
+
+  function card(r){
+    const p=pri(r), st=r.status||"new", gig=isGig(r);
+    const kind=gig&&r.engagement?`<span class="tag kind">${esc(r.engagement)}</span>`:"";
+    const tags=kind+(r.tags||[]).map(t=>`<span class="tag${t==="Female-led"?" fem":""}">${esc(t)}</span>`).join("");
+    const approveLbl=gig?"Approve to pursue":"Approve to apply";
+    const doneLbl=gig?"I applied / signed up":"I applied myself";
+    const goneLbl=gig?"It's closed":"Posting removed";
+    const actions=!canWrite?"":
+      st==="new"||st==="needs-info"?`<button class="btn primary" data-act="approved" data-id="${esc(r.id)}">${approveLbl}</button><button class="btn" data-act="passed" data-id="${esc(r.id)}">Pass</button><button class="btn" data-act="applied" data-id="${esc(r.id)}">${doneLbl}</button><button class="btn" data-act="missed" data-id="${esc(r.id)}">${goneLbl}</button>`:
+      st==="approved"?`<button class="btn" data-act="new" data-id="${esc(r.id)}">Undo approval</button><button class="btn" data-act="applied" data-id="${esc(r.id)}">${doneLbl}</button><button class="btn" data-act="missed" data-id="${esc(r.id)}">${goneLbl}</button>`:
+      st==="missed"?`<button class="btn" data-act="new" data-id="${esc(r.id)}">It's back up · reopen</button>`:
+      `<button class="btn" data-act="new" data-id="${esc(r.id)}">Move back to open</button>`;
+    const facts=gig?`
+          <div><span>Pay</span>${esc(r.rate||r.comp||"Not stated")}</div>
+          <div><span>Time</span>${esc(r.hours||"Not stated")}</div>
+          <div><span>Where</span>${esc(r.location||"—")}</div>
+          <div><span>Length</span>${esc(r.duration||"Not stated")}</div>
+          <div><span>Posted</span>${esc(r.posted||"—")}</div>`:`
+          <div><span>Base</span>${esc(r.comp)}</div>
+          <div><span>Where / office</span>${esc(r.location)} · ${esc(r.office)}</div>
+          <div><span>Reports to</span>${esc(r.reportsTo)}</div>
+          <div><span>Leader</span>${esc(r.leader||"—")}</div>
+          <div><span>Posted</span>${esc(r.posted)}</div>`;
+    const dl=r.deadline&&(st==="new"||st==="approved"||st==="needs-info")?daysTo(r.deadline):null;
+    const labels=gig?gigStatusLabel:statusLabel;
+    return `<article class="card ${esc(st)}">
+      <div class="score${p>=70?" hi":""}" title="Priority score">${p}<small>PRI</small></div>
+      <div style="min-width:0">
+        <div class="top"><div style="min-width:0"><div class="co">${esc(r.company)}</div><h3 class="title">${esc(r.title)}</h3></div><span class="status ${esc(st)}">${esc(labels[st]||st)}</span></div>
+        <div class="tags">${tags}</div>
+        <div class="facts">${facts}</div>
+        <div class="meters">
+          <div class="meter"><div class="k">Appeal <b>${r.appeal}/10</b></div><div class="bar"><i class="red" style="width:${r.appeal*10}%"></i></div></div>
+          <div class="meter"><div class="k">Match <b>${r.match}/100</b></div><div class="bar"><i style="width:${r.match}%"></i></div></div>
+          <div class="meter"><div class="k">Logistics <b>${r.logistics}/100</b></div><div class="bar"><i style="width:${r.logistics}%"></i></div></div>
+          <div class="meter"><div class="k">Response odds</div><div style="margin-top:2px"><span class="pill ${esc(r.likelihood)}">${esc(r.likelihood)}</span></div></div>
+        </div>
+        ${dl!=null&&dl>=0?`<div class="deadline">Deadline ${esc(r.deadline)} · ${dl===0?"today":dl===1?"tomorrow":`in ${dl} days`}</div>`:""}
+        ${r.liveFlag&&(st==="approved"||st==="new"||st==="needs-info")?`<div class="flagnote"><span><b>May be removed.</b> ${esc(r.liveFlag)}</span>${canWrite?`<button class="btn" data-act="missed" data-id="${esc(r.id)}">Confirm removed</button><button class="btn" data-act="live" data-id="${esc(r.id)}">Still live</button>`:""}</div>`:""}
+        ${st==="missed"?`<div class="missnote">Removed before you applied${daysLive(r)!=null?` · on the radar ~${daysLive(r)} day${daysLive(r)===1?"":"s"} before it came down`:""}. Still counts as ${gig?"work":"a role"} you wanted.</div>`:""}
+        ${r.applyNote?`<div class="applynote">${esc(r.applyNote)}</div>`:""}
+        <details><summary>Why it fits · gaps · how to stand out${r.pitch?" · your pitch":""}</summary>
+          <div class="notes">
+            <p><b>Why it fits</b>${esc(r.why)}</p>
+            <p><b>Gaps</b>${esc(r.gaps)}</p>
+            <p><b>How to stand out</b>${esc(r.angle)}</p>
+            ${r.mission?`<p><b>Mission</b>${esc(r.mission)}</p>`:""}
+            ${r.pitch?`<p><b>Your pitch (draft)</b>${esc(r.pitch)}</p>`:""}
+          </div>
+        </details>
+        <div class="actions"><a class="btn" href="${esc(r.url)}" target="_blank" rel="noopener">Open ${gig?"listing":"posting"} ↗</a>${actions}${r.liveCheckedAt&&st==="approved"?`<span class="livechk">Checked live ${esc(String(r.liveCheckedAt).slice(0,10))}</span>`:""}</div>
+      </div>
+    </article>`;
+  }
+
+  function missStat(list){
+    const d=list.filter(r=>r.status==="missed").map(daysLive).filter(x=>x!=null);
+    if(!d.length)return "";
+    const med=d.sort((a,b)=>a-b)[Math.floor(d.length/2)];
+    return `<span class="stat" title="Median days between the scan finding a role and it being removed, for roles you missed">Missed roles lasted <b>~${med}d</b> · apply within ${Math.max(1,med-2)}d</span>`;
+  }
+  function emptyMsg(list){
+    const appr=list.filter(r=>r.status==="approved").length;
+    if(state.track==="gigs"&&!list.length)return `<div class="empty">No fractional work or gigs yet. The daily scan adds them here alongside full-time roles.</div>`;
+    if(state.status==="open"&&!state.flags.size)return `<div class="empty">Nothing new waiting for a decision. The daily scan adds ${state.track==="gigs"?"gigs":"roles"} each morning.${appr?`<br><br><button class="chip" data-status="approved" aria-pressed="false">See your ${appr} approved ${state.track==="gigs"?"gig":"role"}${appr===1?"":"s"}</button>`:""}</div>`;
+    return `<div class="empty">Nothing matches these filters.</div>`;
+  }
+  function render(){
+    document.querySelectorAll("[data-track]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.track===state.track)));
+    document.querySelectorAll("[data-status]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.status===state.status)));
+    document.querySelectorAll("[data-flag]").forEach(b=>b.setAttribute("aria-pressed",String(state.flags.has(b.dataset.flag))));
+    $("sort").value=state.sort;
+    $("gignote").hidden=state.track!=="gigs";
+    const openN=l=>l.filter(r=>["new","needs-info"].includes(r.status||"new")).length;
+    const jobs=roles.filter(r=>!isGig(r)), gigs=roles.filter(isGig);
+    $("n-jobs").textContent=roles.length?openN(jobs)+" open":"";
+    $("n-gigs").textContent=roles.length?openN(gigs)+" open":"";
+    const list=state.track==="gigs"?gigs:jobs;
+    const v=visible();
+    $("list").innerHTML=roles.length===0?`<div class="empty">No roles yet. The daily scan adds them here each morning.</div>`:
+      v.length?v.map(card).join(""):emptyMsg(list);
+    const count=s=>list.filter(r=>(r.status||"new")===s).length;
+    const base=[["Open",count("new")+count("needs-info")],["Approved",count("approved")],["Applied",count("applied")],["Missed",count("missed")],["May be removed",list.filter(r=>r.liveFlag&&["approved","new","needs-info"].includes(r.status||"new")).length],["Female-led",list.filter(r=>r.femaleLed).length],["Priority 70+",list.filter(r=>pri(r)>=70&&(r.status||"new")!=="passed").length]];
+    if(state.track==="gigs")base.splice(4,0,["Deadline in 14d",list.filter(r=>{const d=daysTo(r.deadline);return d!=null&&d>=0&&d<=14&&["new","approved","needs-info"].includes(r.status||"new")}).length]);
+    $("stats").innerHTML=list.length?base.map(([k,n])=>`<span class="stat"><b>${n}</b> ${k}</span>`).join("")+missStat(list):"";
+    if(meta){
+      $("scanline").textContent="Last scan · "+(meta.lastScan||"—");
+      if(meta.summary)$("summary").textContent=meta.summary;
+      $("screened").innerHTML=(meta.screenedOut||[]).map(s=>`<li>${esc(s)}</li>`).join("")||"<li>Nothing screened out.</li>";
+    }
+  }
+
+  document.addEventListener("click",async e=>{
+    const t=e.target.closest("[data-track]");if(t){state.track=t.dataset.track;saveView();render();return}
+    const s=e.target.closest("[data-status]");if(s){state.status=s.dataset.status;saveView();render();return}
+    const f=e.target.closest("[data-flag]");if(f){state.flags.has(f.dataset.flag)?state.flags.delete(f.dataset.flag):state.flags.add(f.dataset.flag);saveView();render();return}
+    const a=e.target.closest("[data-act]");if(a&&db){
+      a.disabled=true;
+      const now=new Date().toISOString();
+      const r=roles.find(x=>x.id===a.dataset.id), gig=r&&isGig(r);
+      if(a.dataset.act==="live"){
+        try{await db.doc("roles/"+a.dataset.id).update({liveFlag:"",liveCheckedAt:now});toast("Kept. It stays on your list.")}
+        catch(err){a.disabled=false;toast("Couldn't save. Try again.")}
+        return;
+      }
+      const upd={status:a.dataset.act,statusAt:now,liveFlag:""};
+      if(a.dataset.act==="new"||a.dataset.act==="approved")upd.applyNote="";
+      try{await db.doc("roles/"+a.dataset.id).update(upd);
+        toast(a.dataset.act==="approved"?(gig?"Approved. The next daily run will draft your pitch.":"Approved. The next daily run will prepare and submit it."):a.dataset.act==="passed"?"Passed":a.dataset.act==="applied"?(gig?"Marked as applied / signed up":"Marked as applied"):a.dataset.act==="missed"?"Marked as missed. It still counts toward what you want.":"Moved back to open");
+      }catch(err){a.disabled=false;toast(err&&err.code==="invalid_argument"?"Only the owner can change roles.":"Couldn't save. Try again.")}
+    }
+  });
+  document.addEventListener("keydown",e=>{
+    const t=e.target.closest&&e.target.closest("[data-track]");if(!t||(e.key!=="ArrowRight"&&e.key!=="ArrowLeft"))return;
+    state.track=state.track==="jobs"?"gigs":"jobs";saveView();render();$(state.track==="jobs"?"t-jobs":"t-gigs").focus();
+  });
+  $("sort").addEventListener("change",e=>{state.sort=e.target.value;saveView();render()});
+
+  const fields=["workAuth","sponsorship","salary","notice","relocate","linkedin","eeo","source","notes"];
+  $("profile").addEventListener("submit",async e=>{
+    e.preventDefault(); if(!db){$("profileState").textContent="Saving isn't available in this view.";return}
+    const data={};fields.forEach(k=>data[k]=$("f-"+k).value.trim());data.updatedAt=new Date().toISOString();
+    $("saveProfile").disabled=true;
+    try{await db.doc("settings/applyProfile").set(data);$("profileState").textContent="Saved.";}
+    catch(err){$("profileState").textContent="Couldn't save. Try again."}
+    $("saveProfile").disabled=false;
+  });
+  const gfields=["minRate","maxHours","when","kinds","notes"];
+  $("gigprefs").addEventListener("submit",async e=>{
+    e.preventDefault(); if(!db){$("gigState").textContent="Saving isn't available in this view.";return}
+    const data={};gfields.forEach(k=>data[k]=$("g-"+k).value.trim());data.updatedAt=new Date().toISOString();
+    $("saveGig").disabled=true;
+    try{await db.doc("settings/gigProfile").set(data);$("gigState").textContent="Saved. The next scan will use these.";}
+    catch(err){$("gigState").textContent="Couldn't save. Try again."}
+    $("saveGig").disabled=false;
+  });
+
+  render();
+  (async()=>{
+    db=await (window.claude?.use?.("db")??null);
+    const user=await (window.claude?.use?.("user")??null);
+    if(user){try{const c=await user.can("data.write");if(c===false)canWrite=false}catch(e){}}
+    if(!db){$("list").innerHTML=`<div class="empty">Sign in to claude.ai to see the scan results.</div>`;return}
+    db.collection("roles").onSnapshot(snap=>{roles=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
+    db.doc("meta/scan").onSnapshot(s=>{meta=s.exists?s.data():null;render()},()=>{});
+    try{const p=await db.doc("settings/applyProfile").get();if(p.exists){const d=p.data();fields.forEach(k=>{if(d[k]!=null)$("f-"+k).value=d[k]})}}catch(e){}
+    try{const g=await db.doc("settings/gigProfile").get();if(g.exists){const d=g.data();gfields.forEach(k=>{if(d[k]!=null)$("g-"+k).value=d[k]})}}catch(e){}
+    if(!canWrite){$("saveProfile").disabled=true;$("profileState").textContent="View only.";$("saveGig").disabled=true;$("gigState").textContent="View only."}
+  })();
+})();
+</script>
+</body>
+</html>

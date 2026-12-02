@@ -212,6 +212,8 @@ ul.out{margin:0;padding-left:18px;font-size:13px;color:var(--muted);columns:2 28
 </div>
 <div class="toast" id="toast" hidden></div>
 
+<!-- Local demo only: installs a stand-in runtime when not running inside Claude. Harmless (and unused) in the artifact. -->
+<script src="dev/mock-runtime.js"></script>
 <script>
 (function(){
   const RESP={High:85,Medium:55,Low:30};

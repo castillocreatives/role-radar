@@ -1,6 +1,6 @@
 # Role Radar — feature catalog
 
-Snapshot of the live Role Radar app as of 2026-11-29. Features are grouped into what was added recently (mid-November onward) and the core tracker they build on.
+Snapshot of the live Role Radar app as of 2026-11-29. Features are grouped into what was added recently (mid-November onward) and the core tracker they build on. Field definitions are in `docs/data-model.md`.
 
 ## Recently added
 

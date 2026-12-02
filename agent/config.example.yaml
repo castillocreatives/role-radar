@@ -1,0 +1,65 @@
+# Role Radar — scan agent configuration
+#
+# Copy to config.yaml (git-ignored), fill it in, then paste it below the
+# instructions in agent/daily-scan.md when you create the scheduled task.
+# Everything here is personal: keep the filled-in copy out of public repos.
+
+tracker_url: https://claude.ai/artifact/<your-role-radar-slug>
+timezone: America/New_York
+run_time: "07:45"            # local time for the daily run
+
+candidate:
+  name: <Your Name>
+  location: <metro area>
+  # Facts the agent may use in scoring and materials. It must never go beyond these.
+  experience:
+    - <Current title, Company (years): 2–4 lines of real scope and outcomes>
+    - <Previous title, Company (years): ...>
+  education:
+    - <Degree, School>
+  writing_and_speaking: <optional>
+  published_anecdotes: []    # stories you've told publicly and are happy to reuse
+  gaps_to_state_plainly: []  # e.g. "no HRIS experience", "hasn't managed multiple teams"
+  leave_off_materials: []    # ventures or roles never to mention
+
+full_time:
+  target_titles:
+    - Chief of Staff (to CEO / President / C-suite)
+    - VP / Director, Strategy or Strategic Initiatives
+    - VP / Director, AI transformation or enablement
+  levels: Senior Director to VP
+  geography: NYC metro or US remote
+  pay_floor: <$ base>        # exclude only when the TOP of the band is at or below this
+  pay_ask: <$ range>
+  max_office_days: 3
+  posting_max_age_weeks: 6
+  appeal_boosts: [female-led, mission-driven, beauty, fashion, lifestyle, wellness]
+  never_readd: []            # company + title already applied to or passed outside the tracker
+
+gigs:
+  enabled: true
+  min_rate: $150/hr          # teaching may sit below it
+  max_hours_per_week: 10
+  when: weekday evenings, async
+  kinds: [Fractional, Advisor network, Expert calls, Teaching, Course]
+  excluded_employers: []     # your employer's competitors and clients
+  outside_work_note: Check your employer's outside-work policy before taking on side work.
+  teaching:
+    subjects: [management, information systems, AI and business strategy]
+    schools: []              # boards to rotate through
+
+sources:
+  daily: [builtinnyc.com, builtin.com, startup.jobs, wellfound.com]
+  rotating: []               # newsletters and job boards checked 2–3 a day
+  company_sweep:             # rotated by day of month (day mod 3)
+    group_0: []
+    group_1: []
+    group_2: []
+
+materials:
+  enabled: true
+  drive_resume_template_id: <Google Doc id>
+  drive_cover_letter_template_id: <Google Doc id>
+  file_name_pattern: "<First>_<Last>_Resume_<Company>"
+  resume_pages: 2
+  voice_notes: Plain, warm, specific. No em dashes. No "passionate", "leverage", "thrilled".
